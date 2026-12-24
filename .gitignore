@@ -1,0 +1,42 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+
+# Build
+/bin/
+/build/
+/dist/
+*.test
+*.out
+coverage.*
+
+# Runtime
+/data/
+/tmp/
+/logs/
+*.log
+
+# Meteorological datasets
+*.grib
+*.grib1
+*.grib2
+*.grb
+*.grb2
+*.nc
+*.nc4
+
+# Generated archives
+*.pmtiles
+*.mbtiles
+
+# Temporary files
+*.tmp
+*.partial

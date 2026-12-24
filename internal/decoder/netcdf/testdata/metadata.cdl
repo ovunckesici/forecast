@@ -1,0 +1,42 @@
+netcdf metadata {
+dimensions:
+	x = 3 ;
+	empty = UNLIMITED ;
+variables:
+	byte byte_coord(x) ;
+		byte_coord:units = "byte-units" ;
+	short short_coord(x) ;
+	int int_coord(x) ;
+	float float_coord(x) ;
+		float_coord:units = "degrees_east" ;
+		float_coord:long_name = "longitude" ;
+	double double_coord(x) ;
+	ubyte ubyte_coord(x) ;
+	ushort ushort_coord(x) ;
+	uint uint_coord(x) ;
+	int64 int64_coord(x) ;
+	uint64 uint64_coord(x) ;
+	char text_coord(x) ;
+	int empty_coord(empty) ;
+	int null_units(x) ;
+		null_units:units = "trimmed\000\000" ;
+	int blank_units(x) ;
+		blank_units:units = "" ;
+	int no_attributes(x) ;
+	int scalar ;
+data:
+	byte_coord = -2, 0, 2 ;
+	short_coord = -200, 0, 200 ;
+	int_coord = -20000, 0, 20000 ;
+	float_coord = 1.25, 2.5, 3.75 ;
+	double_coord = 1.125, 2.25, 3.375 ;
+	ubyte_coord = 1, 2, 3 ;
+	ushort_coord = 100, 200, 300 ;
+	uint_coord = 1000, 2000, 3000 ;
+	int64_coord = 10000, 20000, 30000 ;
+	uint64_coord = 100000, 200000, 300000 ;
+	text_coord = "abc" ;
+	blank_units = 1, 2, 3 ;
+	no_attributes = 1, 2, 3 ;
+	scalar = 42 ;
+}

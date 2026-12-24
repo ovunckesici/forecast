@@ -1,0 +1,18 @@
+netcdf netcdf4 {
+dimensions:
+	time = UNLIMITED ;
+	lat = 2 ;
+	lon = 3 ;
+variables:
+	int time(time) ;
+	float lat(lat) ;
+	float lon(lon) ;
+	float temperature(time, lat, lon) ;
+	int scalar ;
+data:
+	time = 0, 1 ;
+	lat = 10, 20 ;
+	lon = 100, 110, 120 ;
+	temperature = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 ;
+	scalar = 42 ;
+}

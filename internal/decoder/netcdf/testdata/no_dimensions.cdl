@@ -1,0 +1,6 @@
+netcdf no_dimensions {
+variables:
+	int scalar ;
+data:
+	scalar = 42 ;
+}

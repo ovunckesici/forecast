@@ -1,0 +1,12 @@
+netcdf bad_attributes {
+dimensions:
+	x = 1 ;
+variables:
+	int numeric_units(x) ;
+		numeric_units:units = 42 ;
+	int numeric_long_name(x) ;
+		numeric_long_name:long_name = 42 ;
+data:
+	numeric_units = 1 ;
+	numeric_long_name = 1 ;
+}

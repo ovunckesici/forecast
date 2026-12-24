@@ -1,0 +1,35 @@
+name: forecast
+x-forecast: &forecast
+  build: .
+  image: forecast:local
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  stop_grace_period: 45s
+services:
+  watch:
+    <<: *forecast
+    command: ["watch", "--publish", "--workers", "4"]
+    environment:
+      FORECAST_INGESTION_SCAN_INTERVAL: 5s
+      FORECAST_INGESTION_STABILITY_INTERVAL: 5s
+      FORECAST_INGESTION_STABLE_CHECKS: "3"
+    volumes:
+      - type: bind
+        source: ${FORECAST_RAW_HOST_DIR:-./data/incoming}
+        target: /raw
+        read_only: true
+        bind:
+          create_host_path: false
+      - archives:/archives
+      - scratch:/tmp
+  api:
+    <<: *forecast
+    command: ["serve"]
+    ports: ["127.0.0.1:${FORECAST_HTTP_PORT:-8080}:8080"]
+    volumes: ["archives:/archives"]
+    tmpfs: ["/tmp:mode=1777"]
+volumes:
+  archives:
+  scratch:

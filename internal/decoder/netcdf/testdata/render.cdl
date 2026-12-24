@@ -1,0 +1,17 @@
+netcdf render {
+dimensions:
+	time = UNLIMITED ;
+	latitude = 2 ;
+	longitude = 3 ;
+variables:
+	int time(time) ;
+	float latitude(latitude) ;
+	float longitude(longitude) ;
+	float tcc(time, latitude, longitude) ;
+		tcc:units = "0-1" ;
+data:
+	time = 0 ;
+	latitude = 20, 10 ;
+	longitude = 120, 110, 100 ;
+	tcc = 0, 0.2, 0.4, 0.6, 0.8, 1 ;
+}
