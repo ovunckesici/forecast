@@ -33,6 +33,7 @@ coverage.*
 *.grb2
 *.nc
 *.nc4
+!internal/decoder/netcdf/testdata/*.nc
 
 # Generated archives
 *.pmtiles

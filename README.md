@@ -371,7 +371,7 @@ increase(forecast_catalog_errors_total[5m])
 
 ### Tests
 
-The repository uses small NetCDF test fixtures. If the ignored `.nc` files are absent, generate them from the corresponding CDL definitions before running the suite.
+The small NetCDF test fixtures are checked in alongside their CDL definitions. To generate any missing fixtures, use `ncgen` as follows:
 
 ```sh
 export PATH="$PWD/bin:$PATH"
