@@ -222,7 +222,7 @@ forecastctl serve -d data/demo/archives --addr 127.0.0.1:8080 \
 
 ## HTTP API
 
-The application serves the API and metrics on the same port. Use Unix **seconds** in UTC or the literal `now` wherever a request accepts a time.
+The application serves the API and metrics on the same port. Use Unix **seconds** in UTC or the literal `now` wherever a request accepts a time. CORS allows requests from any origin without credentials; `GET`, `HEAD` and `OPTIONS` are allowed. Preflight `OPTIONS` requests return `204`, and requested headers are allowed. JavaScript clients can read the tile ETag and forecast metadata headers.
 
 | GET endpoint | Response |
 |---|---|

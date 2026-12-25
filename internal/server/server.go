@@ -56,7 +56,7 @@ func NewWithRefresh(r resolver.Resolver, files int, directoryBytes, tileBytes in
 	mux.HandleFunc("GET /v1/timeline", a.timeline)
 	mux.HandleFunc("GET /v1/forecast", a.forecast)
 	mux.HandleFunc("GET /v1/tiles/{time}/{z}/{x}/{y}", a.tiles)
-	return &Handler{a.instrument(mux), a.reader, r.Catalog.Watch(interval)}
+	return &Handler{cors(a.instrument(mux)), a.reader, r.Catalog.Watch(interval)}
 }
 func jsonResponse(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
