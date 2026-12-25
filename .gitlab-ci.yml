@@ -1,0 +1,54 @@
+stages:
+  - test
+  - build
+
+variables:
+  PROJECT_NAME: forecast-server
+  DOCKER_REGISTRY: nexus-docker-gkty-env.apps.gkty.sdt.local
+  IMAGE_NAME: $DOCKER_REGISTRY/sdt-gkty/$PROJECT_NAME
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_TAG
+    - when: never
+
+test:
+  stage: test
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  before_script: []
+  script:
+    - /kaniko/executor --dockerfile="$CI_PROJECT_DIR/Dockerfile" --context="$CI_PROJECT_DIR" --target=test --no-push --cache=false
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_COMMIT_TAG
+
+release:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  before_script: []
+  script:
+    - test -n "$NEXUS_USER" && test -n "$NEXUS_PASS"
+    - mkdir -p /kaniko/.docker
+    - |
+      printf '{"auths":{"%s":{"auth":"%s"}}}' \
+        "$DOCKER_REGISTRY" \
+        "$(printf "%s:%s" "$NEXUS_USER" "$NEXUS_PASS" | base64 -w 0)" \
+        > /kaniko/.docker/config.json
+    - |
+      /kaniko/executor \
+        --dockerfile="$CI_PROJECT_DIR/Dockerfile" \
+        --context="$CI_PROJECT_DIR" \
+        --destination="$IMAGE_NAME:$CI_COMMIT_TAG" \
+        --destination="$IMAGE_NAME:latest" \
+        --insecure \
+        --skip-tls-verify \
+        --skip-tls-verify-pull
+  rules:
+    - if: $CI_COMMIT_TAG

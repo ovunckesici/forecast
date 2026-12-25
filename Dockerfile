@@ -1,18 +1,21 @@
 # syntax=docker/dockerfile:1
-FROM golang:1.27.5-trixie AS build
+FROM golang:1.27.5-trixie AS build-base
 RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config libnetcdf-dev libeccodes-dev libwebp-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 ENV CGO_ENABLED=1 GOBIN=/out
-RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    go install github.com/protomaps/go-pmtiles@v1.31.2
+RUN go install github.com/protomaps/go-pmtiles@v1.31.2
 COPY go.mod go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod go mod download
+RUN go mod download
 COPY internal/ internal/
 COPY cmd/ cmd/
-RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    go build -trimpath -o /out/forecastctl ./cmd/forecastctl
+
+FROM build-base AS test
+RUN go test ./...
+
+FROM test AS build
+RUN go build -trimpath -o /out/forecastctl ./cmd/forecastctl
 
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
