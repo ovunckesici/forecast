@@ -210,14 +210,14 @@ Start the HTTP API. Point the server at the directory populated by `publish` or 
 
 ```sh
 forecastctl serve -d data/demo/archives --addr 127.0.0.1:8080 \
-  --tolerance 30m --stale-after 12h
+  --tolerance 90m --stale-after 12h
 ```
 
 | Option | Default | Purpose |
 |---|---|---|
 | `-d, --directory` | Configured output directory | Catalog and archive root |
 | `--addr` | `127.0.0.1:8080` | Listen address and port |
-| `--tolerance` | `30m` | Maximum absolute time difference. Use `0s` for exact matches. |
+| `--tolerance` | `90m` | Maximum absolute time difference. Use `0s` for exact matches. |
 | `--stale-after` | `12h` | Positive model age threshold for stale status |
 
 ## HTTP API
@@ -255,6 +255,8 @@ A **run time** is when the model was initialized. A **valid time** is when its p
 3. At that time, prefer a fresh run, then higher priority, then the newer run. Remaining ties favor regional coverage and higher native zoom.
 4. Try the next candidate if an archive or tile is unavailable. For a regional boundary tile, fill pixels outside the regional bounds from a global forecast at the same valid time when available. Transparent regional pixels inside the bounds represent clear sky.
 5. Global imagery can be resampled from a parent tile up to zoom 6 when its native maximum is lower. This does not add forecast detail.
+
+The built-in tolerance is `90m`, so a three-hour series can serve the entire interval between forecasts using its nearest entry: at 07:00, a 06:00 forecast is selected; at 08:00, a 09:00 forecast is selected; and an exact midpoint selects the earlier forecast. Requests more than 90 minutes from any available forecast still return 404. An explicit `FORECAST_SERVER_TOLERANCE` setting or `--tolerance` flag overrides this default, so update any existing `30m` setting to `90m` to avoid gaps.
 
 The metadata endpoint returns `requestedTime`, `validTime`, `runTime`, `leadHours`, `offsetSeconds` (valid minus requested), `source`, `stale` and `available`. Staleness is evaluated against the current server clock. Since this endpoint has no location, the actual tile may use a different source.
 
@@ -313,7 +315,7 @@ The tables list the built-in defaults. Paths are relative to the working directo
 | Environment variable | Default | Purpose |
 |---|---|---|
 | `FORECAST_SERVER_ADDRESS` | `127.0.0.1:8080` | HTTP listen address |
-| `FORECAST_SERVER_TOLERANCE` | `30m` | Allowed valid-time offset |
+| `FORECAST_SERVER_TOLERANCE` | `90m` | Allowed valid-time offset |
 | `FORECAST_SERVER_STALE_AFTER` | `12h` | Maximum fresh run age |
 | `FORECAST_SERVER_CATALOG_REFRESH` | `1s` | Positive interval between full index refreshes |
 | `FORECAST_SERVER_OPEN_FILES` | `64` | Maximum open PMTiles files, at least 1 |

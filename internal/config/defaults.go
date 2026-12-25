@@ -12,7 +12,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.directory_cache_mb", 16)
 	v.SetDefault("server.tile_cache_mb", 128)
 	v.SetDefault("server.address", "127.0.0.1:8080")
-	v.SetDefault("server.tolerance", 30*time.Minute)
+	v.SetDefault("server.tolerance", 90*time.Minute)
 	v.SetDefault("server.stale_after", 12*time.Hour)
 	v.SetDefault("app.name", "forecast")
 	v.SetDefault("app.env", "development")

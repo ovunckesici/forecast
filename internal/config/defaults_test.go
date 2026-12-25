@@ -28,7 +28,7 @@ func TestSetDefaults(t *testing.T) {
 }
 
 func defaultConfig() Config {
-	return Config{Server: ServerConfig{CatalogRefresh: time.Second, OpenFiles: 64, DirectoryCacheMB: 16, TileCacheMB: 128, Address: "127.0.0.1:8080", Tolerance: 30 * time.Minute, StaleAfter: 12 * time.Hour},
+	return Config{Server: ServerConfig{CatalogRefresh: time.Second, OpenFiles: 64, DirectoryCacheMB: 16, TileCacheMB: 128, Address: "127.0.0.1:8080", Tolerance: 90 * time.Minute, StaleAfter: 12 * time.Hour},
 		App: AppConfig{
 			Name:            "forecast",
 			Env:             "development",

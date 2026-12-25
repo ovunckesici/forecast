@@ -69,7 +69,7 @@ func newServeCommand() *cobra.Command {
 	f := cmd.Flags()
 	f.StringVar(&addr, "addr", "", "Listen address")
 	f.StringVarP(&dir, "directory", "d", "", "Archive directory")
-	f.DurationVar(&tolerance, "tolerance", 30*time.Minute, "Maximum time offset")
+	f.DurationVar(&tolerance, "tolerance", 90*time.Minute, "Maximum time offset")
 	f.DurationVar(&stale, "stale-after", 12*time.Hour, "Maximum fresh model age")
 	return cmd
 }
