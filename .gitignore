@@ -17,6 +17,7 @@
 *.test
 *.out
 coverage.*
+!internal/tile/coverage.go
 
 # Runtime
 /data/

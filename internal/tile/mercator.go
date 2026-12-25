@@ -12,7 +12,10 @@ const (
 	radToDeg            = 180 / math.Pi
 )
 
-var ErrInvalidCoordinate = errors.New("invalid coordinate")
+var (
+	ErrInvalidBounds     = errors.New("invalid bounds")
+	ErrInvalidCoordinate = errors.New("invalid coordinate")
+)
 
 type Bounds struct {
 	West  float64 `json:"west"`

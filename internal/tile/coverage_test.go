@@ -59,6 +59,12 @@ func TestCalculateCoverage(t *testing.T) {
 			want:   TileRange{Zoom: 2, MinX: 1, MaxX: 1, MinY: 1, MaxY: 1},
 		},
 		{
+			name:   "narrow bounds remain within one tile",
+			bounds: Bounds{West: 1, East: 2, South: 1, North: 2},
+			zoom:   3,
+			want:   TileRange{Zoom: 3, MinX: 4, MaxX: 4, MinY: 3, MaxY: 3},
+		},
+		{
 			name:   "mercator clips geographic polar bounds",
 			bounds: Bounds{West: -180, East: 180, South: -90, North: 90},
 			zoom:   1,
@@ -138,5 +144,33 @@ func TestCalculatePyramidCoverageErrors(t *testing.T) {
 				t.Errorf("CalculatePyramidCoverage() = %#v, want nil on error", got)
 			}
 		})
+	}
+}
+
+func TestCountTilesEmptySingleZoomAndAllZooms(t *testing.T) {
+	if got := CountTiles(nil); got != 0 {
+		t.Errorf("CountTiles(nil) = %d, want 0", got)
+	}
+
+	world := Bounds{
+		West:  -180,
+		East:  180,
+		South: -MaxMercatorLatitude,
+		North: MaxMercatorLatitude,
+	}
+	singleZoom, err := CalculatePyramidCoverage(world, 2, 2)
+	if err != nil {
+		t.Fatalf("CalculatePyramidCoverage() for one zoom error = %v", err)
+	}
+	if got := CountTiles(singleZoom); got != 16 {
+		t.Errorf("CountTiles() for zoom 2 = %d, want 16", got)
+	}
+
+	allZooms, err := CalculatePyramidCoverage(world, 0, 2)
+	if err != nil {
+		t.Fatalf("CalculatePyramidCoverage() for all zooms error = %v", err)
+	}
+	if got := CountTiles(allZooms); got != 21 {
+		t.Errorf("CountTiles() for zooms 0 through 2 = %d, want 21", got)
 	}
 }

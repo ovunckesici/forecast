@@ -11,9 +11,10 @@ const (
 )
 
 var (
-	ErrInvalidZoom = errors.New("invalid zoom level")
-	ErrInvalidX    = errors.New("invalid x coordinate")
-	ErrInvalidY    = errors.New("invalid y coordinate")
+	ErrInvalidZoom      = errors.New("invalid zoom level")
+	ErrInvalidZoomRange = errors.New("invalid zoom range")
+	ErrInvalidX         = errors.New("invalid x coordinate")
+	ErrInvalidY         = errors.New("invalid y coordinate")
 )
 
 type XYZ struct {
