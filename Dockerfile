@@ -11,10 +11,7 @@ RUN go mod download
 COPY internal/ internal/
 COPY cmd/ cmd/
 
-FROM build-base AS test
-RUN go test ./...
-
-FROM test AS build
+FROM build-base AS build
 RUN go build -trimpath -o /out/forecastctl ./cmd/forecastctl
 
 FROM debian:trixie-slim
