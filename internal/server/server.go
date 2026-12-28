@@ -55,6 +55,8 @@ func NewWithRefresh(r resolver.Resolver, files int, directoryBytes, tileBytes in
 	})
 	mux.HandleFunc("GET /v1/timeline", a.timeline)
 	mux.HandleFunc("GET /v1/forecast", a.forecast)
+	mux.HandleFunc("GET /v1/data/metadata", a.timeline)
+	mux.HandleFunc("GET /v1/data/{time}/{z}/{x}/{y}", a.tiles)
 	mux.HandleFunc("GET /v1/tiles/{time}/{z}/{x}/{y}", a.tiles)
 	return &Handler{cors(a.instrument(mux)), a.reader, r.Catalog.Watch(interval)}
 }
@@ -74,7 +76,14 @@ func (a api) timeline(w http.ResponseWriter, r *http.Request) {
 	revisions := map[int64]string{}
 	var lo, hi, step int64
 	var zoom int
+	grid := r.URL.Path == "/v1/data/metadata"
 	for _, item := range list {
+		if grid {
+			item.File = item.DataFile()
+			if _, err := os.Stat(filepath.Join(a.Catalog.Dir, item.File)); err != nil {
+				continue
+			}
+		}
 		zoom = max(zoom, item.MaxZoom)
 		if item.Global() {
 			zoom = max(zoom, 6)
@@ -98,7 +107,14 @@ func (a api) timeline(w http.ResponseWriter, r *http.Request) {
 		hi = t
 		times = append(times, t)
 	}
-	jsonResponse(w, 200, map[string]any{"minTime": time.Unix(lo, 0).UTC(), "maxTime": time.Unix(hi, 0).UTC(), "intervalSeconds": step, "times": times, "revisions": revisions, "maxZoom": zoom})
+	meta := map[string]any{"minTime": time.Unix(lo, 0).UTC(), "maxTime": time.Unix(hi, 0).UTC(), "intervalSeconds": step, "times": times, "revisions": revisions, "maxZoom": zoom}
+	if grid {
+		meta["gridSize"] = tile.DataSize
+		meta["encoding"] = "tcc-grid257-v1"
+		meta["channels"] = map[string]string{"r": "TCC fraction = R/255", "a": "0 missing, 255 valid"}
+		meta["sampling"] = "vertices"
+	}
+	jsonResponse(w, 200, meta)
 }
 
 func parseTime(s string, now time.Time) (time.Time, bool) {
@@ -146,10 +162,16 @@ func (a api) tiles(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "catalog unavailable", 500)
 		return
 	}
+	grid := strings.HasPrefix(r.URL.Path, "/v1/data/")
+	if grid {
+		for i := range list {
+			list[i].File = list[i].DataFile()
+		}
+	}
 	failed := false
 	for i, v := range list {
 		data, generation, err := a.read(v, xyz)
-		if errors.Is(err, pmtiles.ErrMissing) {
+		if errors.Is(err, pmtiles.ErrMissing) || (grid && errors.Is(err, os.ErrNotExist)) {
 			continue
 		}
 		if err != nil {

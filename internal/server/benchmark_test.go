@@ -26,7 +26,7 @@ func BenchmarkHTTP(b *testing.B) {
 		b.Fatal(err)
 	}
 	defer c.Close()
-	for _, name := range []string{"Regional", "Mixed", "GlobalScan", "Conditional"} {
+	for _, name := range []string{"Regional", "DataRegional", "Mixed", "GlobalScan", "Conditional"} {
 		b.Run(name, func(b *testing.B) {
 			r := resolver.Resolver{Catalog: c, Tolerance: 30 * time.Minute, StaleAfter: 12 * time.Hour}
 			var handler *Handler
@@ -43,13 +43,17 @@ func BenchmarkHTTP(b *testing.B) {
 			defer srv.Close()
 			client := srv.Client()
 			client.Transport.(*http.Transport).MaxIdleConnsPerHost = 16
+			route := "tiles"
+			if name == "DataRegional" {
+				route = "data"
+			}
 			urls := []string{}
 			for i := range 16 {
 				coords := "6/37/24"
 				if name == "Mixed" || name == "Conditional" {
 					coords = []string{"6/37/24", "6/1/1", "0/0/0", "4/1/1"}[i%4]
 				}
-				urls = append(urls, fmt.Sprintf("%s/v1/tiles/%d/%s.webp", srv.URL, 1782867600+3600*(i/4), coords))
+				urls = append(urls, fmt.Sprintf("%s/v1/%s/%d/%s.webp", srv.URL, route, 1782867600+3600*(i/4), coords))
 			}
 			if name == "GlobalScan" {
 				urls = nil

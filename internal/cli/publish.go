@@ -19,6 +19,7 @@ func (o *publishOptions) flags(cmd *cobra.Command) {
 	f := cmd.Flags()
 	f.StringVarP(&o.dir, "output", "o", "", "Archive directory (defaults to configured output)")
 	f.StringVar(&o.Binary, "pmtiles-binary", "go-pmtiles", "PMTiles executable")
+	f.BoolVar(&o.DataTiles, "data-tiles", false, "Also publish lossless 257x257 TCC data grids")
 	f.IntVar(&o.Priority, "priority", 100, "Source priority (regional 100, global 50)")
 	f.IntVarP(&o.Workers, "workers", "w", 8, "Tile workers")
 	f.IntVar(&o.MaxZoom, "max-zoom", 6, "Maximum zoom (regional 6, global 4)")

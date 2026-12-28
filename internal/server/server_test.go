@@ -70,6 +70,14 @@ func TestHTTP(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+		get("/v1/data/1782864000/6/37/24.webp", 404)
+		var meta struct {
+			GridSize int
+			Times    []int64
+		}
+		if err := json.Unmarshal(get("/v1/data/metadata", 200).Body.Bytes(), &meta); err != nil || meta.GridSize != 257 || len(meta.Times) != 0 {
+			t.Fatal(meta, err)
+		}
 		var timeline struct{ Times []int64 }
 		if err = json.Unmarshal(get("/v1/timeline", 200).Body.Bytes(), &timeline); err != nil || len(timeline.Times) != 1 {
 			t.Fatal(timeline, err)

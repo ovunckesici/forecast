@@ -24,3 +24,11 @@ func CloudOverlay(value float32) color.NRGBA {
 	}
 	return color.NRGBA{R: 255, G: 255, B: 255, A: normalizedByte(value)}
 }
+
+// CloudData stores normalized TCC in red. Alpha distinguishes clear sky from missing data.
+func CloudData(value float32) color.NRGBA {
+	if !validCloudValue(value) {
+		return color.NRGBA{}
+	}
+	return color.NRGBA{R: normalizedByte(value), A: 255}
+}

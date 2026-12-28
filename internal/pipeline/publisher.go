@@ -20,6 +20,7 @@ import (
 )
 
 type Options struct {
+	DataTiles                      bool
 	Binary                         string
 	Workers, MaxZoom, Priority     int
 	ExplicitZoom, ExplicitPriority bool
@@ -56,6 +57,7 @@ func (p *Publisher) Close() error                    { return p.catalog.Close() 
 func (p *Publisher) Ready(ctx context.Context) error { return p.catalog.Ready(ctx) }
 
 type job struct {
+	data    bool
 	index   int
 	archive catalog.Archive
 	input   string // empty for an existing PMTiles archive
@@ -111,21 +113,32 @@ func (p *Publisher) Publish(ctx context.Context, src *ingestion.Fingerprinter, c
 			return err
 		}
 		name := fmt.Sprintf("cloud-v1-%s-z%d-%d.pmtiles", fp.Checksum, opts.MaxZoom, valid.Unix())
-		j := job{index: i, archive: catalog.Archive{File: name, Run: run, Valid: valid, Priority: opts.Priority, MaxZoom: opts.MaxZoom, Bounds: b}}
-		if _, err := os.Lstat(filepath.Join(p.catalog.Dir, name)); os.IsNotExist(err) {
-			j.input = filepath.Join(dir, fmt.Sprintf("%d.mbtiles", i))
-			if err := render(ctx, opts, grid, j, p.progress); err != nil {
-				return fmt.Errorf("render frame %d: %w", i, err)
+		enqueue := func(data bool) error {
+			j := job{data: data, index: i, archive: catalog.Archive{File: name, Run: run, Valid: valid, Priority: opts.Priority, MaxZoom: opts.MaxZoom, Bounds: b}}
+			if data {
+				j.archive.File = j.archive.DataFile()
 			}
-		} else if err != nil {
-			return err
+			if _, err := os.Lstat(filepath.Join(p.catalog.Dir, j.archive.File)); os.IsNotExist(err) {
+				j.input = filepath.Join(dir, fmt.Sprintf("%d-%t.mbtiles", i, data))
+				if err := render(ctx, opts, grid, j, p.progress); err != nil {
+					return fmt.Errorf("render frame %d: %w", i, err)
+				}
+			} else if err != nil {
+				return err
+			}
+			select {
+			case jobs <- j:
+				return nil
+			case <-ctx.Done():
+				return context.Cause(ctx)
+			}
 		}
-		select {
-		case jobs <- j:
-			return nil
-		case <-ctx.Done():
-			return context.Cause(ctx)
+		if opts.DataTiles {
+			if err := enqueue(true); err != nil {
+				return err
+			}
 		}
+		return enqueue(false)
 	}
 	err = walkFrames(ctx, snap.Name(), format, emit)
 	close(jobs)
@@ -137,7 +150,15 @@ func (p *Publisher) Publish(ctx context.Context, src *ingestion.Fingerprinter, c
 }
 
 func render(ctx context.Context, opts Options, grid tile.Sampler, j job, progress func()) error {
-	gen, err := tile.NewGenerator(grid, rendering.CloudOverlay, 256)
+	var gen *tile.Generator
+	var err error
+	variable := "tcc"
+	if j.data {
+		gen, err = tile.NewDataGenerator(grid)
+		variable = "tcc-grid257-v1"
+	} else {
+		gen, err = tile.NewGenerator(grid, rendering.CloudOverlay, 256)
+	}
 	if err != nil {
 		return err
 	}
@@ -145,7 +166,7 @@ func render(ctx context.Context, opts Options, grid tile.Sampler, j job, progres
 	if err != nil {
 		return err
 	}
-	_, err = GenerateOutput(ctx, pyramid, j.archive.Bounds, Output{Progress: progress, Format: "mbtiles", Variable: "tcc", TimeIndex: j.index, MaxZoom: opts.MaxZoom, Output: j.input})
+	_, err = GenerateOutput(ctx, pyramid, j.archive.Bounds, Output{Progress: progress, Format: "mbtiles", Variable: variable, TimeIndex: j.index, MaxZoom: opts.MaxZoom, Output: j.input})
 	return err
 }
 func (p *Publisher) commit(ctx context.Context, j job) error {
@@ -161,6 +182,9 @@ func (p *Publisher) commit(ctx context.Context, j job) error {
 		if err := os.Remove(j.input); err != nil {
 			return err
 		}
+	}
+	if j.data {
+		return nil
 	}
 	if err := p.catalog.Put(ctx, j.archive); err != nil {
 		return err
