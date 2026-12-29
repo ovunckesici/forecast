@@ -111,7 +111,11 @@ func (p *Pyramid) processTile(
 		return pyramidResult{}, err
 	}
 
-	data, err := webp.EncodeLossless(result.Image)
+	encoder := webp.EncodeLossless
+	if result.Image.Rect.Dx() == DataSize {
+		encoder = webp.EncodeGrid
+	}
+	data, err := encoder(result.Image)
 	if err != nil {
 		return pyramidResult{}, fmt.Errorf(
 			"encode tile %s: %w",

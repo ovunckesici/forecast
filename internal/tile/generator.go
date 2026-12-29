@@ -71,6 +71,9 @@ func pixelCoordinates(
 	for i := range size {
 		offset := (float64(i) + 0.5) / float64(size)
 
+		if size == DataSize {
+			offset = float64(i) / float64(size-1)
+		}
 		worldX := (float64(xyz.X) + offset) / n
 		worldY := (float64(xyz.Y) + offset) / n
 
@@ -129,4 +132,13 @@ func (g *Generator) Generate(
 		Image:       img,
 		ValidPixels: validPixels,
 	}, nil
+}
+
+const DataSize = 257
+
+func NewDataGenerator(s Sampler) (*Generator, error) {
+	if s == nil {
+		return nil, errors.New("sampler is required")
+	}
+	return &Generator{sampler: s, palette: rendering.CloudData, size: DataSize}, nil
 }

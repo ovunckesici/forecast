@@ -20,7 +20,7 @@ func DecodeTile(data []byte) (*image.NRGBA, error) {
 	}
 	ptr := (*C.uint8_t)(unsafe.Pointer(&data[0]))
 	size := C.size_t(len(data))
-	if C.WebPGetInfo(ptr, size, &w, &h) == 0 || w != h || (w != 256 && w != 512) {
+	if C.WebPGetInfo(ptr, size, &w, &h) == 0 || w != h || (w != 256 && w != 257 && w != 512) {
 		return nil, errors.New("invalid WebP tile dimensions")
 	}
 	img := image.NewNRGBA(image.Rect(0, 0, int(w), int(h)))

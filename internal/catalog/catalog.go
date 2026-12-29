@@ -108,3 +108,6 @@ func (a Archive) Source() string {
 	}
 	return "regional"
 }
+
+// DataFile identifies the optional vertex grid paired with this overlay.
+func (a Archive) DataFile() string { return "grid257-v1-" + a.File }

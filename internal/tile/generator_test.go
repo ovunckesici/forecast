@@ -167,3 +167,38 @@ func TestGeneratorGenerateCancellationAndValidation(t *testing.T) {
 		t.Errorf("Generate() with invalid XYZ = (%#v,%v), sampler calls=%d", result, err, calls)
 	}
 }
+
+type vertexField struct{}
+
+func (vertexField) Sample(lon, lat float64) (float32, bool) {
+	if lon < 0 {
+		return 0, false
+	}
+	return float32((lon + 90 - lat) / 360), true
+}
+
+func TestDataVertices(t *testing.T) {
+	g, err := NewDataGenerator(vertexField{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(x, y int) *image.NRGBA {
+		r, err := g.Generate(t.Context(), XYZ{Z: 2, X: x, Y: y})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Image.Rect.Dx() != 257 {
+			t.Fatal(r.Image.Rect)
+		}
+		return r.Image
+	}
+	a, b, c := get(2, 1), get(3, 1), get(2, 2)
+	for i := range 257 {
+		if a.NRGBAAt(256, i) != b.NRGBAAt(0, i) || a.NRGBAAt(i, 256) != c.NRGBAAt(i, 0) {
+			t.Fatal("seam at", i)
+		}
+	}
+	if a.NRGBAAt(0, 256) != (color.NRGBA{R: 64, A: 255}) || get(1, 1).NRGBAAt(0, 0).A != 0 {
+		t.Fatal("incorrect vertex or mask")
+	}
+}

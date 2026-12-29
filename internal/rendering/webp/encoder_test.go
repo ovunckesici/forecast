@@ -75,3 +75,30 @@ func TestEncodeInvalid(t *testing.T) {
 		}
 	}
 }
+
+func TestGridLossless(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 260, 260)).SubImage(image.Rect(1, 2, 258, 259)).(*image.NRGBA)
+	for y := range 257 {
+		for x := range 257 {
+			if (x+y)%17 != 0 {
+				img.SetNRGBA(x+1, y+2, color.NRGBA{R: uint8(x + y), A: 255})
+			}
+		}
+	}
+	body, err := EncodeGrid(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := DecodeTile(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for y := range 257 {
+		if !bytes.Equal(decoded.Pix[y*decoded.Stride:y*decoded.Stride+257*4], img.Pix[y*img.Stride:y*img.Stride+257*4]) {
+			t.Fatalf("row %d differs", y)
+		}
+	}
+	if _, err := EncodeGrid(nil); !errors.Is(err, ErrNilImage) {
+		t.Fatal(err)
+	}
+}

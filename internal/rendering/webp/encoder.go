@@ -3,6 +3,29 @@ package webp
 /*
 #cgo pkg-config: libwebp
 #include <webp/encode.h>
+
+static size_t encodeGrid(const uint8_t *pixels, int w, int h, int stride, uint8_t **out) {
+ WebPConfig config;
+ WebPPicture picture;
+ WebPMemoryWriter writer;
+ if (!WebPConfigInit(&config) || !WebPConfigLosslessPreset(&config, 3) ||
+     !WebPPictureInit(&picture)) return 0;
+ config.exact = 1; // Preserve transparent black for filtered data masks.
+ picture.width = w;
+ picture.height = h;
+ picture.use_argb = 1;
+ WebPMemoryWriterInit(&writer);
+ picture.writer = WebPMemoryWrite;
+ picture.custom_ptr = &writer;
+ int ok = WebPPictureImportRGBA(&picture, pixels, stride) && WebPEncode(&config, &picture);
+ WebPPictureFree(&picture);
+ if (!ok) {
+   WebPMemoryWriterClear(&writer);
+   return 0;
+ }
+ *out = writer.mem;
+ return writer.size;
+}
 */
 import "C"
 
@@ -29,6 +52,13 @@ func Version() string {
 
 // EncodeLossless accepts straight-alpha pixels, including subimages with padded rows.
 func EncodeLossless(img *image.NRGBA) ([]byte, error) {
+	return encode(img, false)
+}
+
+// EncodeGrid uses a lower lossless compression effort for numeric tiles.
+func EncodeGrid(img *image.NRGBA) ([]byte, error) { return encode(img, true) }
+
+func encode(img *image.NRGBA, grid bool) ([]byte, error) {
 	if img == nil {
 		return nil, ErrNilImage
 	}
@@ -41,7 +71,13 @@ func EncodeLossless(img *image.NRGBA) ([]byte, error) {
 		return nil, ErrInvalidBuffer
 	}
 	var out *C.uint8_t
-	n := C.WebPEncodeLosslessRGBA((*C.uint8_t)(unsafe.Pointer(&img.Pix[0])), C.int(w), C.int(h), C.int(img.Stride), &out)
+	pixels := (*C.uint8_t)(unsafe.Pointer(&img.Pix[0]))
+	var n C.size_t
+	if grid {
+		n = C.encodeGrid(pixels, C.int(w), C.int(h), C.int(img.Stride), &out)
+	} else {
+		n = C.WebPEncodeLosslessRGBA(pixels, C.int(w), C.int(h), C.int(img.Stride), &out)
+	}
 	runtime.KeepAlive(img)
 	if out != nil {
 		defer C.WebPFree(unsafe.Pointer(out))

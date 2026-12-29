@@ -165,6 +165,7 @@ forecastctl publish -i /raw/global.grib -o /archives --max-zoom 4
 | Shared publication option | Default | Purpose |
 |---|---|---|
 | `-o, --output` | Configured output directory | Store PMTiles and `catalog.sqlite` together |
+| `--data-tiles` | false | Also publish a lossless 257 × 257 TCC grid for each frame |
 | `--max-zoom` | NetCDF 6, GRIB 4 | Highest zoom to generate, inclusive |
 | `--priority` | NetCDF 100, GRIB 50 | Higher values win among equally fresh candidates at the selected time |
 | `-w, --workers` | `8` | Concurrent tile workers, 1–256 |
@@ -221,6 +222,37 @@ forecastctl serve -d data/demo/archives --addr 127.0.0.1:8080 \
 | `--stale-after` | `12h` | Positive model age threshold for stale status |
 
 ## HTTP API
+
+### Optional TCC data tiles
+
+Use `publish --data-tiles` or `watch --publish --data-tiles` to create a second PMTiles archive per valid time. Re-run publish on the original input with the same zoom to backfill an existing catalog. Keep the `grid257-v1-` companion beside its overlay when copying or deleting archives. Both formats together need roughly twice the storage.
+
+| GET path | Representation |
+| --- | --- |
+| `/v1/tiles/{time}/{z}/{x}/{y}.webp` | Existing 256 × 256 white overlay, alpha indicates TCC |
+| `/v1/data/{time}/{z}/{x}/{y}.webp` | Lossless 257 × 257 vertex grid, red divided by 255 gives TCC, alpha 255 means valid and 0 means missing. Green and blue are reserved. |
+| `/v1/data/metadata` | Grid encoding and timeline filtered to available companion archives |
+
+Both requests use the same time and source selection rules. Missing companions are skipped. The data route returns 404 when no matching grid exists. Check the response time and source headers when comparing partially backfilled catalogs.
+
+Each tile covers 256 cells per axis. Adjacent grids duplicate their common edge. For linear filtering use texture coordinates `(0.5 + 256 * uv) / 257`, with tile-local `uv` in [0,1]. Disable color conversion, exclude missing samples and normalize the remaining weights before applying a palette.
+
+Grid tiles use libwebp lossless preset 3 with exact transparent pixels. Existing archives are reused on publish. To compare encoder settings, publish into a fresh directory. The overlay encoder remains unchanged.
+
+For temporal playback, prefetch the next timestamp and use one GPU texture per time. Sample both grids at the same position. For valid samples use `mix(tcc0, tcc1, (time - t0) / (t1 - t0))` before applying the palette. Premultiply red by validity before texture filtering and divide the blended red by blended validity when positive. Keep zero validity transparent. This is linear interpolation of cloud fraction at a fixed location. It does not estimate motion.
+
+Reproduce the comparison with the local July 2026 fixture and go-pmtiles on PATH.
+
+```sh
+forecastctl publish -i testdata/GKT_20260701_00UTC_Regional_TCC.nc -o data/grid-poc --data-tiles
+FORECAST_TCC_FIXTURE="$PWD/testdata/GKT_20260701_00UTC_Regional_TCC.nc" go test ./internal/pipeline -run TestCompareTCC -v -count=1
+FORECAST_BENCH_DIR="$PWD/data/grid-poc" go test ./internal/server -run '^$' -bench 'BenchmarkHTTP/(Data)?Regional$' -cpu=4 -count=3
+forecastctl serve -d data/grid-poc --addr 127.0.0.1:18735
+```
+
+The comparison uses 24 interior tiles at zoom 6 in the first frame. It measures serial generation plus encoding, WebP decoding, and reconstruction error against the source sampler at twice the display resolution. Edge jump compares both sides of a shared edge with per-tile clamping. HTTP benchmarks use warm caches and loopback connections.
+
+### Standard API
 
 The application serves the API and metrics on the same port. Use Unix **seconds** in UTC or the literal `now` wherever a request accepts a time. CORS allows requests from any origin without credentials; `GET`, `HEAD` and `OPTIONS` are allowed. Preflight `OPTIONS` requests return `204`, and requested headers are allowed. JavaScript clients can read the tile ETag and forecast metadata headers.
 

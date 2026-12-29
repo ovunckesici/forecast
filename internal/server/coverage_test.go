@@ -43,3 +43,41 @@ func TestGlobalOverzoom(t *testing.T) {
 		t.Fatal("regional classified as global")
 	}
 }
+
+func TestGridOverzoomAndMask(t *testing.T) {
+	src := image.NewNRGBA(image.Rect(0, 0, 257, 257))
+	for y := range 257 {
+		for x := range 257 {
+			src.SetNRGBA(x, y, color.NRGBA{R: uint8(min(255, x)), A: 255})
+		}
+	}
+	a := child(src, tile.XYZ{Z: 1}, 1)
+	b := child(src, tile.XYZ{Z: 1, X: 1}, 1)
+	for y := range 257 {
+		if a.NRGBAAt(256, y) != b.NRGBAAt(0, y) || a.NRGBAAt(256, y).R != 128 {
+			t.Fatal("overzoom seam")
+		}
+	}
+	if a.NRGBAAt(1, 0).R != 1 {
+		t.Fatal("expected rounded midpoint")
+	}
+	a.SetNRGBA(1, 0, color.NRGBA{})
+	encode := func(img *image.NRGBA) []byte {
+		v, err := webp.EncodeLossless(img)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	data, err := combine(encode(a), encode(b), tile.XYZ{}, tile.Bounds{West: 0, East: 180, South: -85, North: 85})
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := webp.DecodeTile(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if img.NRGBAAt(0, 0) != (color.NRGBA{A: 255}) || img.NRGBAAt(1, 0) != b.NRGBAAt(1, 0) {
+		t.Fatal("missing data and clear sky confused")
+	}
+}

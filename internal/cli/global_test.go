@@ -43,7 +43,7 @@ func TestPublishRegionalGlobal(t *testing.T) {
 		}
 	}
 	for _, file := range []string{"local.nc", "world.grib"} {
-		if _, _, err := executeForecastCommand(t, "publish", "-i", file, "-o", dir); err != nil {
+		if _, _, err := executeForecastCommand(t, "publish", "--data-tiles", "-i", file, "-o", dir); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -56,13 +56,26 @@ func TestPublishRegionalGlobal(t *testing.T) {
 	defer handler.Close()
 	check := func(path, source string) {
 		t.Helper()
-		w := httptest.NewRecorder()
-		handler.ServeHTTP(w, httptest.NewRequest("GET", "/v1/tiles/"+path+".webp", nil))
-		if w.Code != 200 || w.Header().Get("X-Forecast-Source") != source {
-			t.Fatalf("%s: %d %v", path, w.Code, w.Header())
-		}
-		if _, err := webp.DecodeTile(w.Body.Bytes()); err != nil {
-			t.Fatal(err)
+		for route, size := range map[string]int{"tiles": 256, "data": 257} {
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, httptest.NewRequest("GET", "/v1/"+route+"/"+path+".webp", nil))
+			if w.Code != 200 || w.Header().Get("X-Forecast-Source") != source {
+				t.Fatalf("%s: %d %v", path, w.Code, w.Header())
+			}
+			img, err := webp.DecodeTile(w.Body.Bytes())
+			if err != nil || img.Rect.Dx() != size {
+				t.Fatalf("%s invalid size or decode: %v", route, err)
+			}
+			if route == "data" && source == "regional" && (img.Pix[0] != 0 || img.Pix[3] != 255) {
+				t.Fatal("clear sky lost")
+			}
+			req := httptest.NewRequest("GET", "/v1/"+route+"/"+path+".webp", nil)
+			req.Header.Set("If-None-Match", w.Header().Get("ETag"))
+			w = httptest.NewRecorder()
+			handler.ServeHTTP(w, req)
+			if w.Code != 304 {
+				t.Fatal(w.Code)
+			}
 		}
 	}
 	check("1782867600/6/37/24", "regional")
@@ -75,6 +88,9 @@ func TestPublishRegionalGlobal(t *testing.T) {
 	}
 	for _, v := range list {
 		if !v.Global() {
+			if err = os.Rename(filepath.Join(dir, v.DataFile()), filepath.Join(dir, "grid-unavailable")); err != nil {
+				t.Fatal(err)
+			}
 			if err = os.Rename(filepath.Join(dir, v.File), filepath.Join(dir, "unavailable")); err != nil {
 				t.Fatal(err)
 			}
